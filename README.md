@@ -30,3 +30,5 @@ wishlist functionality are not implemented in this phase.
 - `npm run build` runs the TypeScript build and creates a production bundle.
 - `npm run lint` runs ESLint.
 - `npm run preview` serves the production bundle locally.
+# marketplace-prototype
+A functional, responsive multi-category marketplace prototype featuring personalised discovery, search, booking and simulated payments.
