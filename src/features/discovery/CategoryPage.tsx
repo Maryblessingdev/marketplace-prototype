@@ -3,14 +3,15 @@ import { getCategory } from './categories.ts'
 import { CategorySearchForm } from './CategorySearchForm.tsx'
 import { getDemoListings } from '../../services/demoMarketplaceService.ts'
 import { trackEvent } from '../../services/analytics.ts'
-import type { CategorySlug } from '../../types/marketplace.ts'
+import type { CategorySlug, SearchValues } from '../../types/marketplace.ts'
 import { ListingCard } from './ListingCard.tsx'
 
 interface CategoryPageProps {
   categorySlug: CategorySlug
+  initialValues?: SearchValues
 }
 
-export function CategoryPage({ categorySlug }: CategoryPageProps) {
+export function CategoryPage({ categorySlug, initialValues }: CategoryPageProps) {
   const category = getCategory(categorySlug)
   const listings = getDemoListings(categorySlug)
 
@@ -42,7 +43,11 @@ export function CategoryPage({ categorySlug }: CategoryPageProps) {
           </div>
           <span className="demo-pill">DEMO SEARCH</span>
         </div>
-        <CategorySearchForm category={categorySlug} />
+        <CategorySearchForm
+          key={`${categorySlug}:${JSON.stringify(initialValues ?? {})}`}
+          category={categorySlug}
+          initialValues={initialValues}
+        />
         <p className="form-disclaimer">Search uses fictional sample inventory and does not check live provider availability.</p>
       </section>
 

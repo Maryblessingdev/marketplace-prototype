@@ -2,18 +2,11 @@ import { getCategory } from './categories.ts'
 import { listingPath } from '../../app/routing.ts'
 import type { Listing } from '../../types/marketplace.ts'
 import { trackEvent } from '../../services/analytics.ts'
+import { formatPrice } from '../../services/formatters.ts'
 
 interface ListingCardProps {
   listing: Listing
   returnTo: string
-}
-
-export function formatPrice(amount: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount)
 }
 
 export function ListingCard({ listing, returnTo }: ListingCardProps) {

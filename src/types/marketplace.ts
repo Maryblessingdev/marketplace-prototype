@@ -65,6 +65,7 @@ export interface BookingDraft {
   id: string
   listingId: string
   details: BookingDetails
+  searchDetails: SearchValues
   createdAt: string
   paymentAttempts: PaymentAttempt[]
 }
@@ -82,6 +83,7 @@ export interface DemoBooking {
   paymentReference: string
   customerName: string
   customerEmail: string
+  searchDetails: SearchValues
   amount: number
   currency: string
   createdAt: string

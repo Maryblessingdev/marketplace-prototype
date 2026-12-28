@@ -4,7 +4,7 @@ import { getDemoListings } from '../../services/demoMarketplaceService.ts'
 import { ListingCard } from './ListingCard.tsx'
 
 export function HomePage() {
-  const featuredListings = getDemoListings().slice(0, 4)
+  const featuredListings = categories.flatMap((category) => getDemoListings(category.slug).slice(0, 1)).slice(0, 4)
 
   return (
     <>

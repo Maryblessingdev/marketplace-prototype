@@ -14,7 +14,7 @@ function RouteContent({ route }: { route: AppRoute }) {
     case 'home':
       return <HomePage />
     case 'category':
-      return <CategoryPage categorySlug={route.category} />
+      return <CategoryPage categorySlug={route.category} initialValues={route.values} />
     case 'search':
       return <SearchResultsPage categorySlug={route.category} values={route.values} />
     case 'listing':
@@ -22,7 +22,7 @@ function RouteContent({ route }: { route: AppRoute }) {
     case 'booking':
       return <BookingPage listingId={route.listingId} returnTo={route.returnTo} draftId={route.draftId} />
     case 'checkout':
-      return <CheckoutPage draftId={route.draftId} />
+      return <CheckoutPage draftId={route.draftId} returnTo={route.returnTo} />
     case 'confirmation':
       return <BookingConfirmationPage bookingId={route.bookingId} />
     case 'not-found':
@@ -63,7 +63,7 @@ function App() {
       </header>
 
       <main id="main-content">
-        <RouteContent route={route} />
+        <RouteContent key={JSON.stringify(route)} route={route} />
       </main>
 
       <footer className="site-footer">

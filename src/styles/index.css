@@ -1615,6 +1615,30 @@ main {
   font-size: 11px;
 }
 
+.booking-search-details {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.booking-search-details .eyebrow {
+  margin-bottom: 1px;
+}
+
+.booking-search-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #78847b;
+  font-size: 9px;
+}
+
+.booking-search-details strong {
+  color: #3e4d43;
+  font-weight: 650;
+  text-align: right;
+}
+
 .confirmation-page {
   display: flex;
   min-height: 75vh;
@@ -1723,6 +1747,32 @@ main {
 .confirmation-references strong {
   overflow-wrap: anywhere;
   font-size: 10px;
+}
+
+.confirmation-search {
+  padding: 8px 23px 15px;
+}
+
+.confirmation-search .eyebrow {
+  margin-bottom: 8px;
+}
+
+.confirmation-search > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.confirmation-search > div > span {
+  padding: 6px 8px;
+  color: #536459;
+  background: #edf2e8;
+  border-radius: 3px;
+  font-size: 8px;
+}
+
+.confirmation-search strong {
+  color: #3f4e43;
 }
 
 .fulfillment-status,

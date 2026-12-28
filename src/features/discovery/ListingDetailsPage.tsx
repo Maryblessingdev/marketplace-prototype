@@ -1,7 +1,7 @@
 import { bookingPath, navigateTo } from '../../app/routing.ts'
 import { getDemoListing } from '../../services/demoMarketplaceService.ts'
+import { formatPrice } from '../../services/formatters.ts'
 import type { Listing } from '../../types/marketplace.ts'
-import { formatPrice } from './ListingCard.tsx'
 import { getCategory } from './categories.ts'
 
 interface ListingDetailsPageProps {

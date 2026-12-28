@@ -256,6 +256,31 @@ export function getDemoListing(id: string): Listing | undefined {
   return demoListings.find((listing) => listing.id === id)
 }
 
+export function calculateDemoTotal(listing: Listing, values: SearchValues): number {
+  const nightsBetween = (start: string | undefined, end: string | undefined) => {
+    if (!start || !end) {
+      return 1
+    }
+    const nights = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000
+    return Number.isFinite(nights) && nights > 0 ? nights : 1
+  }
+
+  let quantity = 1
+  if (listing.category === 'flights') {
+    quantity = Number(values.passengers) || 1
+  } else if (listing.category === 'hotels') {
+    quantity = (Number(values.rooms) || 1) * nightsBetween(values.checkIn, values.checkOut)
+  } else if (listing.category === 'restaurants') {
+    quantity = Number(values.partySize) || 1
+  } else if (listing.category === 'packages') {
+    quantity = Number(values.travellers) || 1
+  } else if (listing.category === 'vacation-rentals') {
+    quantity = nightsBetween(values.checkIn, values.checkOut)
+  }
+
+  return listing.price * quantity
+}
+
 export function searchDemoListings(category: CategorySlug, values: SearchValues): Listing[] {
   return demoListings.filter((listing) => {
     if (listing.category !== category || listing.availability !== 'available') {

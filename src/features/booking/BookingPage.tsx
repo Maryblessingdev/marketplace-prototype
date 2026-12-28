@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { navigateTo } from '../../app/routing.ts'
-import { getDemoListing } from '../../services/demoMarketplaceService.ts'
+import { checkoutPath, listingPath, navigateTo, readSearchValues } from '../../app/routing.ts'
+import { calculateDemoTotal, getDemoListing } from '../../services/demoMarketplaceService.ts'
+import { formatPrice, formatSearchLabel } from '../../services/formatters.ts'
 import { createDemoBookingDraft, getDemoBookingDraft, updateDemoBookingDraft } from '../../services/demoTransactionService.ts'
 import type { BookingDetails } from '../../types/marketplace.ts'
-import { formatPrice } from '../discovery/ListingCard.tsx'
 import { getCategory } from '../discovery/categories.ts'
 
 interface BookingPageProps {
@@ -21,6 +21,7 @@ const initialDetails: BookingDetails = {
 
 export function BookingPage({ listingId, returnTo, draftId }: BookingPageProps) {
   const listing = getDemoListing(listingId)
+  const searchDetails = readSearchValues(returnTo)
   const [details, setDetails] = useState(() => draftId ? getDemoBookingDraft(draftId)?.details ?? initialDetails : initialDetails)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -35,6 +36,7 @@ export function BookingPage({ listingId, returnTo, draftId }: BookingPageProps) 
       </section>
     )
   }
+  const selectedListing = listing
 
   function updateDetail(name: keyof BookingDetails, value: string) {
     setDetails((current) => ({ ...current, [name]: value }))
@@ -56,8 +58,8 @@ export function BookingPage({ listingId, returnTo, draftId }: BookingPageProps) 
     try {
       const draft = draftId
         ? updateDemoBookingDraft(draftId, details)
-        : createDemoBookingDraft(listing.id, details)
-      navigateTo(`/checkout/${draft.id}`)
+        : createDemoBookingDraft(selectedListing.id, details, searchDetails)
+      navigateTo(checkoutPath(draft.id, returnTo))
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'The demo booking could not be saved.')
       setIsSubmitting(false)
@@ -66,7 +68,7 @@ export function BookingPage({ listingId, returnTo, draftId }: BookingPageProps) 
 
   return (
     <section className="section form-page">
-      <button className="text-button back-link dark-back-link" onClick={() => navigateTo(returnTo)} type="button">
+      <button className="text-button back-link dark-back-link" onClick={() => navigateTo(listingPath(listing.id, returnTo))} type="button">
         ← Back to listing
       </button>
       <div className="form-page-heading">
@@ -138,9 +140,18 @@ export function BookingPage({ listingId, returnTo, draftId }: BookingPageProps) 
           <h2>{listing.title}</h2>
           <p className="summary-location">{listing.location}</p>
           <div className="summary-rule" />
-          <div className="summary-total"><span>Demo total</span><strong>{formatPrice(listing.price, listing.currency)}</strong></div>
+          {Object.entries(searchDetails).length > 0 && (
+            <div className="booking-search-details">
+              <p className="eyebrow">SEARCH DETAILS</p>
+              {Object.entries(searchDetails).map(([name, value]) => (
+                <div key={name}><span>{formatSearchLabel(name)}</span><strong>{value}</strong></div>
+              ))}
+            </div>
+          )}
+          <div className="summary-rule" />
+          <div className="summary-total"><span>Demo estimate</span><strong>{formatPrice(calculateDemoTotal(listing, searchDetails), listing.currency)}</strong></div>
           <p className="summary-unit">{listing.priceUnit}</p>
-          <p className="summary-disclaimer">Sample price only. The real provider, final amount, and booking requirements are not connected in this demo.</p>
+          <p className="summary-disclaimer">Sample estimate only; taxes, provider fees, and live availability are not connected.</p>
         </aside>
       </div>
     </section>

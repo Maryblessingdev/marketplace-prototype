@@ -3,11 +3,11 @@ import type { CategorySlug, SearchValues } from '../types/marketplace.ts'
 
 export type AppRoute =
   | { type: 'home' }
-  | { type: 'category'; category: CategorySlug }
+  | { type: 'category'; category: CategorySlug; values: SearchValues }
   | { type: 'search'; category: CategorySlug; values: SearchValues }
   | { type: 'listing'; listingId: string; returnTo: string }
   | { type: 'booking'; listingId: string; returnTo: string; draftId?: string }
-  | { type: 'checkout'; draftId: string }
+  | { type: 'checkout'; draftId: string; returnTo: string }
   | { type: 'confirmation'; bookingId: string }
   | { type: 'not-found' }
 
@@ -24,7 +24,11 @@ export function readRoute(): AppRoute {
   }
 
   if (segments[0] === 'category' && segments.length === 2 && isCategorySlug(segments[1])) {
-    return { type: 'category', category: segments[1] }
+    const values: SearchValues = {}
+    params.forEach((value, name) => {
+      values[name] = value
+    })
+    return { type: 'category', category: segments[1], values }
   }
 
   if (segments[0] === 'search' && segments.length === 2 && isCategorySlug(segments[1])) {
@@ -57,7 +61,7 @@ export function readRoute(): AppRoute {
   }
 
   if (segments[0] === 'checkout' && segments.length === 2) {
-    return { type: 'checkout', draftId: segments[1] }
+    return { type: 'checkout', draftId: segments[1], returnTo: params.get('from') ?? '/' }
   }
 
   if (segments[0] === 'confirmation' && segments.length === 2) {
@@ -67,8 +71,17 @@ export function readRoute(): AppRoute {
   return { type: 'not-found' }
 }
 
-export function categoryPath(category: CategorySlug): string {
-  return `#/category/${category}`
+export function categoryPath(category: CategorySlug, values?: SearchValues): string {
+  const params = new URLSearchParams()
+  if (values) {
+    for (const [name, value] of Object.entries(values)) {
+      if (value) {
+        params.set(name, value)
+      }
+    }
+  }
+  const query = params.toString()
+  return `#/category/${category}${query ? `?${query}` : ''}`
 }
 
 export function listingPath(listingId: string, returnTo: string): string {
@@ -81,6 +94,11 @@ export function bookingPath(listingId: string, returnTo: string): string {
   return `#/booking/${listingId}?${params.toString()}`
 }
 
+export function checkoutPath(draftId: string, returnTo: string): string {
+  const params = new URLSearchParams({ from: returnTo })
+  return `#/checkout/${draftId}?${params.toString()}`
+}
+
 export function searchPath(category: CategorySlug, values: SearchValues): string {
   const params = new URLSearchParams()
   for (const [name, value] of Object.entries(values)) {
@@ -89,6 +107,19 @@ export function searchPath(category: CategorySlug, values: SearchValues): string
     }
   }
   return `#/search/${category}?${params.toString()}`
+}
+
+export function readSearchValues(path: string): SearchValues {
+  const queryIndex = path.indexOf('?')
+  if (queryIndex === -1) {
+    return {}
+  }
+
+  const values: SearchValues = {}
+  new URLSearchParams(path.slice(queryIndex + 1)).forEach((value, name) => {
+    values[name] = value
+  })
+  return values
 }
 
 export function navigateTo(path: string): void {

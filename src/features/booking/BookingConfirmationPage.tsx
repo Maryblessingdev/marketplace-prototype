@@ -1,7 +1,7 @@
 import { getDemoBooking, getDemoBookingDraft } from '../../services/demoTransactionService.ts'
 import { getDemoListing } from '../../services/demoMarketplaceService.ts'
+import { formatPrice, formatSearchLabel } from '../../services/formatters.ts'
 import { navigateTo } from '../../app/routing.ts'
-import { formatPrice } from '../discovery/ListingCard.tsx'
 import { getCategory } from '../discovery/categories.ts'
 
 interface BookingConfirmationPageProps {
@@ -42,8 +42,19 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
           <div><span>Platform booking ID</span><strong>{booking.id}</strong></div>
           <div><span>Payment reference</span><strong>{booking.paymentReference}</strong></div>
           <div><span>Lead contact</span><strong>{draft.details.fullName}</strong></div>
+          <div><span>Confirmation email</span><strong>{booking.customerEmail}</strong></div>
           <div><span>Demo total</span><strong>{formatPrice(booking.amount, booking.currency)}</strong></div>
         </div>
+        {Object.entries(booking.searchDetails).length > 0 && (
+          <div className="confirmation-search">
+            <p className="eyebrow">BOOKING SEARCH DETAILS</p>
+            <div>
+              {Object.entries(booking.searchDetails).map(([name, value]) => (
+                <span key={name}><strong>{formatSearchLabel(name)}:</strong> {value}</span>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="fulfillment-status">
           <span className="status-dot" aria-hidden="true" />
           <div>
@@ -53,7 +64,7 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
         </div>
         <div className="escrow-status">
           <span aria-hidden="true">◇</span>
-          <p><strong>Escrow behavior is not simulated.</strong> The real platform’s escrow engine and any cancellation/refund request process are not connected to this demo.</p>
+          <p><strong>Demo escrow status: held.</strong> This state is simulated; no money moved. Cancellation/refund requests are not connected in this demo.</p>
         </div>
       </div>
 

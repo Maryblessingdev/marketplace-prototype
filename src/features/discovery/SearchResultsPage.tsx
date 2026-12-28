@@ -34,7 +34,7 @@ export function SearchResultsPage({ categorySlug, values }: SearchResultsPagePro
 
   return (
     <section className="section results-page">
-      <a className="back-link dark-back-link" href={categoryPath(categorySlug)}>← Edit your search</a>
+      <a className="back-link dark-back-link" href={categoryPath(categorySlug, values)}>← Edit your search</a>
       <div className="results-heading">
         <div>
           <p className="eyebrow">DEMO SEARCH RESULTS · {category.name.toUpperCase()}</p>

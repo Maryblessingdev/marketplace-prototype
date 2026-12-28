@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { navigateTo } from '../../app/routing.ts'
-import { getDemoListing } from '../../services/demoMarketplaceService.ts'
+import { calculateDemoTotal, getDemoListing } from '../../services/demoMarketplaceService.ts'
+import { formatPrice, formatSearchLabel } from '../../services/formatters.ts'
 import { getDemoBookingDraft, processDemoPayment } from '../../services/demoTransactionService.ts'
 import type { DemoPaymentResult } from '../../services/demoTransactionService.ts'
-import { formatPrice } from '../discovery/ListingCard.tsx'
 import { getCategory } from '../discovery/categories.ts'
 
 interface CheckoutPageProps {
   draftId: string
+  returnTo: string
 }
 
-export function CheckoutPage({ draftId }: CheckoutPageProps) {
+export function CheckoutPage({ draftId, returnTo }: CheckoutPageProps) {
   const draft = getDemoBookingDraft(draftId)
   const listing = draft ? getDemoListing(draft.listingId) : undefined
   const category = listing ? getCategory(listing.category) : undefined
@@ -51,7 +52,14 @@ export function CheckoutPage({ draftId }: CheckoutPageProps) {
 
   return (
     <section className="section form-page checkout-page">
-      <button className="text-button back-link dark-back-link" onClick={() => navigateTo(`/booking/${listing.id}?draft=${draft.id}`)} type="button">
+      <button
+        className="text-button back-link dark-back-link"
+        onClick={() => {
+          const params = new URLSearchParams({ draft: draft.id, from: returnTo })
+          navigateTo(`/booking/${listing.id}?${params.toString()}`)
+        }}
+        type="button"
+      >
         ← Back to contact details
       </button>
       <div className="form-page-heading">
@@ -114,9 +122,20 @@ export function CheckoutPage({ draftId }: CheckoutPageProps) {
           <p className="summary-location">{listing.location}</p>
           <div className="summary-rule" />
           <div className="summary-contact"><span>Lead contact</span><strong>{draft.details.fullName}</strong><small>{draft.details.email}</small></div>
+          {Object.entries(draft.searchDetails).length > 0 && (
+            <>
+              <div className="summary-rule" />
+              <div className="booking-search-details">
+                <p className="eyebrow">SEARCH DETAILS</p>
+                {Object.entries(draft.searchDetails).map(([name, value]) => (
+                  <div key={name}><span>{formatSearchLabel(name)}</span><strong>{value}</strong></div>
+                ))}
+              </div>
+            </>
+          )}
           <div className="summary-rule" />
-          <div className="summary-total"><span>Total payable (demo)</span><strong>{formatPrice(listing.price, listing.currency)}</strong></div>
-          <p className="summary-disclaimer">The sample price and availability are not verified with a supplier.</p>
+          <div className="summary-total"><span>Demo total</span><strong>{formatPrice(calculateDemoTotal(listing, draft.searchDetails), listing.currency)}</strong></div>
+          <p className="summary-disclaimer">Sample estimate only; taxes, provider fees, and live availability are not connected.</p>
         </aside>
       </div>
     </section>

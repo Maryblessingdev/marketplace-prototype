@@ -1,4 +1,4 @@
-import { getDemoListing } from './demoMarketplaceService.ts'
+import { calculateDemoTotal, getDemoListing } from './demoMarketplaceService.ts'
 import { trackEvent } from './analytics.ts'
 import type { BookingDetails, BookingDraft, DemoBooking, PaymentAttempt } from '../types/marketplace.ts'
 
@@ -28,7 +28,11 @@ function createReference(prefix: 'DRAFT' | 'PAY' | 'BOOK'): string {
   return `${prefix}-${crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`
 }
 
-export function createDemoBookingDraft(listingId: string, details: BookingDetails): BookingDraft {
+export function createDemoBookingDraft(
+  listingId: string,
+  details: BookingDetails,
+  searchDetails: BookingDraft['searchDetails'],
+): BookingDraft {
   const listing = getDemoListing(listingId)
   if (!listing) {
     throw new Error('The selected demo listing could not be found.')
@@ -41,6 +45,7 @@ export function createDemoBookingDraft(listingId: string, details: BookingDetail
     id: createReference('DRAFT'),
     listingId,
     details,
+    searchDetails,
     createdAt: new Date().toISOString(),
     paymentAttempts: [],
   }
@@ -115,7 +120,8 @@ export function processDemoPayment(
     paymentReference: attempt.reference,
     customerName: draft.details.fullName,
     customerEmail: draft.details.email,
-    amount: listing.price,
+    searchDetails: draft.searchDetails,
+    amount: calculateDemoTotal(listing, draft.searchDetails),
     currency: listing.currency,
     createdAt: new Date().toISOString(),
     paymentStatus: 'succeeded',
