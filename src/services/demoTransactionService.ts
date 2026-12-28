@@ -24,7 +24,7 @@ function writeState(state: DemoTransactionState): void {
   localStorage.setItem(storageKey, JSON.stringify(state))
 }
 
-function createReference(prefix: 'DRAFT' | 'PAY' | 'BOOK'): string {
+function createReference(prefix: 'DRAFT' | 'PAY' | 'BOOK' | 'REQ'): string {
   return `${prefix}-${crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`
 }
 
@@ -78,6 +78,35 @@ export function updateDemoBookingDraft(id: string, details: BookingDetails): Boo
 
 export function getDemoBooking(id: string): DemoBooking | undefined {
   return readState().bookings.find((booking) => booking.id === id)
+}
+
+export function getDemoBookings(): DemoBooking[] {
+  return readState().bookings.slice().sort((first, second) =>
+    second.createdAt.localeCompare(first.createdAt),
+  )
+}
+
+export function requestDemoCancellationRefund(bookingId: string): DemoBooking {
+  const state = readState()
+  const booking = state.bookings.find((entry) => entry.id === bookingId)
+  if (!booking) {
+    throw new Error('This demo booking could not be found.')
+  }
+  if (booking.fulfillmentStatus !== 'awaiting-supplier') {
+    throw new Error('A request can only be recorded for an unfulfilled demo booking.')
+  }
+  if (booking.cancellationRefundRequest) {
+    return booking
+  }
+
+  booking.cancellationRefundRequest = {
+    reference: createReference('REQ'),
+    requestedAt: new Date().toISOString(),
+    status: 'requested',
+  }
+  writeState(state)
+  trackEvent('cancellation_refund_requested', { bookingId })
+  return booking
 }
 
 export function processDemoPayment(

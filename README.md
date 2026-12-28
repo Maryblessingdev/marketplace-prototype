@@ -5,14 +5,28 @@ services across seven marketplace categories.
 
 ## Demo scope
 
-The current Now-phase prototype includes category navigation, category-specific
-search forms, sample search results, listing details, booking contact details,
-and a simulated payment/confirmation flow. Demo inventory and transaction
-records are stored in the browser. No real payment, escrow, supplier,
-notification, or inventory service is connected; do not enter sensitive data.
+The prototype includes category navigation, category-specific and all-category
+search, sample search results, listing details, booking contact details, and a
+simulated payment/confirmation flow. The landing page also includes local
+personalized discovery, weekend discovery, saved listings, a booking dashboard,
+and browser-local product insights.
 
-Personalised discovery, Happening This Weekend, booking history/dashboard, and
-wishlist functionality are not implemented in this phase.
+## Demo boundaries
+
+Inventory, preferences, saved listings, transaction records, refund requests,
+and analytics are stored in this browser. Personalization uses a transparent
+local ranking demo based on selected interests, search activity, saved listings,
+and location text; it is not a connected AI model.
+
+No real authentication, AI/recommendation service, geolocation, supplier
+inventory, payment gateway, escrow, supplier dashboard, email/push notification,
+or refund processing service is connected. A cancellation/refund action records
+a request only; it does not cancel a reservation or move funds. Do not enter
+sensitive information.
+
+The Weekend section uses the browser's local timezone and platform-wide demo
+inventory unless a location is selected. Demo event dates are generated for the
+applicable upcoming weekend.
 
 ## Project structure
 

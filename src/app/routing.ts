@@ -4,7 +4,10 @@ import type { CategorySlug, SearchValues } from '../types/marketplace.ts'
 export type AppRoute =
   | { type: 'home' }
   | { type: 'category'; category: CategorySlug; values: SearchValues }
-  | { type: 'search'; category: CategorySlug; values: SearchValues }
+  | { type: 'search'; category: CategorySlug | 'all'; values: SearchValues }
+  | { type: 'saved' }
+  | { type: 'bookings' }
+  | { type: 'insights' }
   | { type: 'listing'; listingId: string; returnTo: string }
   | { type: 'booking'; listingId: string; returnTo: string; draftId?: string }
   | { type: 'checkout'; draftId: string; returnTo: string }
@@ -31,7 +34,11 @@ export function readRoute(): AppRoute {
     return { type: 'category', category: segments[1], values }
   }
 
-  if (segments[0] === 'search' && segments.length === 2 && isCategorySlug(segments[1])) {
+  if (
+    segments[0] === 'search'
+    && segments.length === 2
+    && (segments[1] === 'all' || isCategorySlug(segments[1]))
+  ) {
     const values: SearchValues = {}
     params.forEach((value, name) => {
       values[name] = value
@@ -68,6 +75,18 @@ export function readRoute(): AppRoute {
     return { type: 'confirmation', bookingId: segments[1] }
   }
 
+  if (segments.length === 1 && segments[0] === 'saved') {
+    return { type: 'saved' }
+  }
+
+  if (segments.length === 1 && segments[0] === 'bookings') {
+    return { type: 'bookings' }
+  }
+
+  if (segments.length === 1 && segments[0] === 'insights') {
+    return { type: 'insights' }
+  }
+
   return { type: 'not-found' }
 }
 
@@ -99,7 +118,7 @@ export function checkoutPath(draftId: string, returnTo: string): string {
   return `#/checkout/${draftId}?${params.toString()}`
 }
 
-export function searchPath(category: CategorySlug, values: SearchValues): string {
+export function searchPath(category: CategorySlug | 'all', values: SearchValues): string {
   const params = new URLSearchParams()
   for (const [name, value] of Object.entries(values)) {
     if (value) {

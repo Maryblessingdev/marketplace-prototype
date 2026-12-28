@@ -3,6 +3,25 @@ import type { CategorySlug, Listing, SearchValues } from '../types/marketplace.t
 const demoDateStart = '2026-01-01'
 const demoDateEnd = '2029-12-31'
 
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function getUpcomingWeekendDates(today = new Date()): [string, string] {
+  const saturday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const weekday = saturday.getDay()
+  const daysUntilSaturday = weekday === 0 ? -1 : (6 - weekday)
+  saturday.setDate(saturday.getDate() + daysUntilSaturday)
+  const sunday = new Date(saturday)
+  sunday.setDate(saturday.getDate() + 1)
+  return [formatLocalDate(saturday), formatLocalDate(sunday)]
+}
+
+const [demoSaturday, demoSunday] = getUpcomingWeekendDates()
+
 const demoListings: Listing[] = [
   {
     id: 'flight-coastline-accra',
@@ -122,6 +141,7 @@ const demoListings: Listing[] = [
     availableFrom: demoDateStart,
     availableTo: demoDateEnd,
     capacity: 6,
+    eventDate: demoSaturday,
   },
   {
     id: 'nightlife-highline-lounge',
@@ -139,6 +159,7 @@ const demoListings: Listing[] = [
     availableFrom: demoDateStart,
     availableTo: demoDateEnd,
     capacity: 8,
+    eventDate: demoSunday,
   },
   {
     id: 'event-open-air-sounds',
@@ -156,7 +177,7 @@ const demoListings: Listing[] = [
     availableFrom: demoDateStart,
     availableTo: demoDateEnd,
     capacity: 6,
-    eventDate: '2027-01-09',
+    eventDate: demoSaturday,
   },
   {
     id: 'event-accra-table',
@@ -174,7 +195,7 @@ const demoListings: Listing[] = [
     availableFrom: demoDateStart,
     availableTo: demoDateEnd,
     capacity: 6,
-    eventDate: '2027-01-16',
+    eventDate: demoSunday,
   },
   {
     id: 'package-cape-town',
@@ -281,9 +302,9 @@ export function calculateDemoTotal(listing: Listing, values: SearchValues): numb
   return listing.price * quantity
 }
 
-export function searchDemoListings(category: CategorySlug, values: SearchValues): Listing[] {
+export function searchDemoListings(category: CategorySlug | undefined, values: SearchValues): Listing[] {
   return demoListings.filter((listing) => {
-    if (listing.category !== category || listing.availability !== 'available') {
+    if ((category && listing.category !== category) || listing.availability !== 'available') {
       return false
     }
 
@@ -304,7 +325,11 @@ export function searchDemoListings(category: CategorySlug, values: SearchValues)
         continue
       }
 
-      if (['location', 'origin', 'destination', 'experienceType', 'eventType', 'packageType', 'propertyType'].includes(name)) {
+      if (name === 'query') {
+        if (!searchableText.includes(value)) {
+          return false
+        }
+      } else if (['location', 'origin', 'destination', 'experienceType', 'eventType', 'packageType', 'propertyType'].includes(name)) {
         if (!searchableText.includes(value)) {
           return false
         }
@@ -329,4 +354,9 @@ export function searchDemoListings(category: CategorySlug, values: SearchValues)
 
     return true
   })
+}
+
+export function getUpcomingWeekendRange(today = new Date()): { start: string; end: string } {
+  const [start, end] = getUpcomingWeekendDates(today)
+  return { start, end }
 }

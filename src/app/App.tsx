@@ -1,10 +1,13 @@
 import { categories } from '../features/discovery/categories.ts'
 import { BookingPage } from '../features/booking/BookingPage.tsx'
 import { BookingConfirmationPage } from '../features/booking/BookingConfirmationPage.tsx'
+import { BookingDashboardPage } from '../features/booking/BookingDashboardPage.tsx'
 import { CheckoutPage } from '../features/checkout/CheckoutPage.tsx'
 import { CategoryPage } from '../features/discovery/CategoryPage.tsx'
 import { HomePage } from '../features/discovery/HomePage.tsx'
 import { ListingDetailsPage } from '../features/discovery/ListingDetailsPage.tsx'
+import { ProductInsightsPage } from '../features/discovery/ProductInsightsPage.tsx'
+import { SavedListingsPage } from '../features/discovery/SavedListingsPage.tsx'
 import { SearchResultsPage } from '../features/discovery/SearchResultsPage.tsx'
 import { navigateTo, type AppRoute } from './routing.ts'
 import { useRoute } from './useRoute.ts'
@@ -17,6 +20,12 @@ function RouteContent({ route }: { route: AppRoute }) {
       return <CategoryPage categorySlug={route.category} initialValues={route.values} />
     case 'search':
       return <SearchResultsPage categorySlug={route.category} values={route.values} />
+    case 'saved':
+      return <SavedListingsPage />
+    case 'bookings':
+      return <BookingDashboardPage />
+    case 'insights':
+      return <ProductInsightsPage />
     case 'listing':
       return <ListingDetailsPage listingId={route.listingId} returnTo={route.returnTo} />
     case 'booking':
@@ -57,9 +66,13 @@ function App() {
             <a href={`#/category/${category.slug}`} key={category.slug}>{category.name}</a>
           ))}
         </nav>
-        <button className="header-demo-button" onClick={() => navigateTo('/')} type="button">
+        <div className="header-actions">
+          <a className="header-action-link" href="#/saved">Saved</a>
+          <a className="header-action-link" href="#/bookings">Bookings</a>
+          <button className="header-demo-button" onClick={() => navigateTo('/')} type="button">
           <span className="header-demo-dot" aria-hidden="true" /> DEMO MODE
-        </button>
+          </button>
+        </div>
       </header>
 
       <main id="main-content">

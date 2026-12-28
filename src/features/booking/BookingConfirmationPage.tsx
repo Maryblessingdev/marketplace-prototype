@@ -64,7 +64,7 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
         </div>
         <div className="escrow-status">
           <span aria-hidden="true">◇</span>
-          <p><strong>Demo escrow status: held.</strong> This state is simulated; no money moved. Cancellation/refund requests are not connected in this demo.</p>
+          <p><strong>Demo escrow status: held.</strong> This state is simulated; no money moved. You can record a cancellation and refund request for this unfulfilled demo booking in the booking dashboard.</p>
         </div>
       </div>
 
@@ -72,6 +72,7 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
         <span aria-hidden="true">✉</span>
         <p><strong>Confirmation shown in-app.</strong> Email and push notifications are not sent in this local demo.</p>
       </div>
+      <a className="button button-outline confirmation-dashboard-link" href="#/bookings">Open booking dashboard</a>
       <button className="button button-dark" onClick={() => navigateTo('/')} type="button">Back to the marketplace</button>
     </section>
   )

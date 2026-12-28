@@ -2,23 +2,32 @@ import { categories } from './categories.ts'
 import { categoryPath } from '../../app/routing.ts'
 import { getDemoListings } from '../../services/demoMarketplaceService.ts'
 import { ListingCard } from './ListingCard.tsx'
+import { ForYouSection } from './ForYouSection.tsx'
+import { UniversalSearchForm } from './UniversalSearchForm.tsx'
+import { WeekendSection } from './WeekendSection.tsx'
 
 export function HomePage() {
-  const featuredListings = categories.flatMap((category) => getDemoListings(category.slug).slice(0, 1)).slice(0, 4)
+  const featuredListings = categories.flatMap((category) => getDemoListings(category.slug).slice(0, 1))
 
   return (
     <>
       <section className="home-hero">
         <div className="home-hero-copy">
-          <p className="eyebrow eyebrow-light">THE MARKETPLACE DEMO</p>
-          <h1>Make room for <em>what’s next.</em></h1>
+          <p className="eyebrow eyebrow-light">GOOD THINGS, ALL IN ONE PLACE</p>
+          <h1>Find your next <em>out-of-office</em> moment.</h1>
           <p className="home-hero-description">
-            Find a flight, a table, a place to stay, or something good happening nearby.
+            Flights, stays, food, and things to do—discover a plan that feels like yours.
           </p>
-          <a className="button button-lime" href="#categories">Explore categories <span aria-hidden="true">↓</span></a>
+          <UniversalSearchForm />
+          <div className="hero-quick-links" aria-label="Popular starting points">
+            <span>Start with</span>
+            <a href={categoryPath('events')}>Events</a>
+            <a href={categoryPath('hotels')}>Stays</a>
+            <a href="#this-weekend">This weekend</a>
+          </div>
           <div className="hero-note">
             <span className="hero-note-mark" aria-hidden="true">✦</span>
-            <span>One place to discover and book experiences.</span>
+            <span>One marketplace, seven ways to make a plan.</span>
           </div>
         </div>
         <div className="home-hero-art" aria-hidden="true">
@@ -39,6 +48,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <ForYouSection />
+      <WeekendSection />
 
       <section className="section category-section" id="categories">
         <div className="section-heading">
@@ -64,10 +76,10 @@ export function HomePage() {
       <section className="section featured-section">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">A LITTLE INSPIRATION</p>
-            <h2>Good places to start</h2>
+            <p className="eyebrow">CURATED FOR YOUR NEXT YES</p>
+            <h2>Seven categories. So many directions.</h2>
           </div>
-          <p className="section-aside">Fictional sample listings for this demo.</p>
+          <p className="section-aside">A sample pick from every category.</p>
         </div>
         <div className="listing-grid">
           {featuredListings.map((listing) => (
@@ -77,9 +89,9 @@ export function HomePage() {
       </section>
 
       <section className="trust-strip" aria-label="Marketplace demo information">
-        <div><span className="trust-icon">01</span><strong>Explore</strong><span>Browse seven categories</span></div>
-        <div><span className="trust-icon">02</span><strong>Compare</strong><span>Review demo listing details</span></div>
-        <div><span className="trust-icon">03</span><strong>Book</strong><span>Try a simulated checkout</span></div>
+        <div><span className="trust-icon">01</span><strong>Personalize</strong><span>Choose what matters to you</span></div>
+        <div><span className="trust-icon">02</span><strong>Discover</strong><span>Explore picks across categories</span></div>
+        <div><span className="trust-icon">03</span><strong>Make a plan</strong><span>Review demo details and checkout</span></div>
       </section>
     </>
   )

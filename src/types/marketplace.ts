@@ -54,6 +54,12 @@ export interface Listing {
 
 export type SearchValues = Record<string, string>
 
+export interface DiscoveryPreferences {
+  interests: CategorySlug[]
+  location: string
+  maxPrice: number | null
+}
+
 export interface BookingDetails {
   fullName: string
   email: string
@@ -90,4 +96,9 @@ export interface DemoBooking {
   paymentStatus: 'succeeded'
   escrowStatus: 'held-in-demo-escrow'
   fulfillmentStatus: 'awaiting-supplier'
+  cancellationRefundRequest?: {
+    reference: string
+    requestedAt: string
+    status: 'requested'
+  }
 }
