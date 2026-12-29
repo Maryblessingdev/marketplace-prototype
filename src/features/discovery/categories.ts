@@ -35,9 +35,9 @@ export const categories: MarketplaceCategory[] = [
   {
     slug: 'nightlife',
     name: 'Nightlife',
-    singular: 'nightlife experience',
+    singular: 'bar or club',
     icon: '✦',
-    description: 'Find your kind of night.',
+    description: 'Find a bar or club for your kind of night.',
     tone: 'violet',
   },
   {

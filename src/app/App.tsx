@@ -3,10 +3,10 @@ import { BookingPage } from '../features/booking/BookingPage.tsx'
 import { BookingConfirmationPage } from '../features/booking/BookingConfirmationPage.tsx'
 import { BookingDashboardPage } from '../features/booking/BookingDashboardPage.tsx'
 import { CheckoutPage } from '../features/checkout/CheckoutPage.tsx'
+import { PaymentGatewayPage } from '../features/checkout/PaymentGatewayPage.tsx'
 import { CategoryPage } from '../features/discovery/CategoryPage.tsx'
 import { HomePage } from '../features/discovery/HomePage.tsx'
 import { ListingDetailsPage } from '../features/discovery/ListingDetailsPage.tsx'
-import { ProductInsightsPage } from '../features/discovery/ProductInsightsPage.tsx'
 import { SavedListingsPage } from '../features/discovery/SavedListingsPage.tsx'
 import { SearchResultsPage } from '../features/discovery/SearchResultsPage.tsx'
 import { navigateTo, type AppRoute } from './routing.ts'
@@ -24,14 +24,14 @@ function RouteContent({ route }: { route: AppRoute }) {
       return <SavedListingsPage />
     case 'bookings':
       return <BookingDashboardPage />
-    case 'insights':
-      return <ProductInsightsPage />
     case 'listing':
       return <ListingDetailsPage listingId={route.listingId} returnTo={route.returnTo} />
     case 'booking':
       return <BookingPage listingId={route.listingId} returnTo={route.returnTo} draftId={route.draftId} />
     case 'checkout':
       return <CheckoutPage draftId={route.draftId} returnTo={route.returnTo} />
+    case 'gateway':
+      return <PaymentGatewayPage draftId={route.draftId} returnTo={route.returnTo} />
     case 'confirmation':
       return <BookingConfirmationPage bookingId={route.bookingId} />
     case 'not-found':

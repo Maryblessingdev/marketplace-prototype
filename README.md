@@ -8,21 +8,30 @@ services across seven marketplace categories.
 The prototype includes category navigation, category-specific and all-category
 search, sample search results, listing details, booking contact details, and a
 simulated payment/confirmation flow. The landing page also includes local
-personalized discovery, weekend discovery, saved listings, a booking dashboard,
-and browser-local product insights.
+personalized discovery, weekend discovery, saved listings, a customer booking
+history, and browser-local activity tracking.
+
+Nightlife listings are bars and clubs with reservation-style search, separate
+from ticketed event listings.
 
 ## Demo boundaries
 
-Inventory, preferences, saved listings, transaction records, refund requests,
-and analytics are stored in this browser. Personalization uses a transparent
-local ranking demo based on selected interests, search activity, saved listings,
-and location text; it is not a connected AI model.
+Inventory, preferences, saved listings, transaction records, cancellations,
+refund status, and analytics are stored in this browser. Personalization uses a
+transparent local ranking demo based on selected interests, search activity,
+saved listings, and location text; it is not a connected AI model.
 
 No real authentication, AI/recommendation service, geolocation, supplier
-inventory, payment gateway, escrow, supplier dashboard, email/push notification,
-or refund processing service is connected. A cancellation/refund action records
-a request only; it does not cancel a reservation or move funds. Do not enter
-sensitive information.
+inventory, live payment gateway, escrow engine, supplier system, email/push
+notification, or refund processing service is connected. Checkout opens a local
+hosted-gateway simulation with card, bank transfer, mobile money, and USSD
+methods; it does not open Flutterwave or collect payment credentials.
+Cancelling a demo booking moves it to Cancelled immediately and sets its refund
+status to pending; a refund is only marked complete when a completion update is
+recorded. No funds move. Do not enter sensitive information.
+
+Loyalty and rewards are not implemented: the PRD lists them as out of scope,
+and no approved earning or redemption rules are defined.
 
 The Weekend section uses the browser's local timezone and platform-wide demo
 inventory unless a location is selected. Demo event dates are generated for the
@@ -31,12 +40,12 @@ applicable upcoming weekend.
 ## Project structure
 
 - `src/app` contains app composition and hash-based navigation.
-- `src/components/ui` is for reusable interface primitives.
 - `src/features` contains discovery, the seven category search definitions,
-  booking, and checkout.
-- `src/services` contains demo inventory, demo transactions, and event tracking.
+  booking dashboards, and checkout.
+- `src/services` contains demo inventory, discovery ranking, demo transactions,
+  and event tracking.
 - `src/types` contains shared marketplace types.
-- `src/assets` and `src/styles` hold static assets and global styles.
+- `src/styles` contains the responsive global styles.
 
 ## Scripts
 

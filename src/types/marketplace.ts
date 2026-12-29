@@ -76,9 +76,12 @@ export interface BookingDraft {
   paymentAttempts: PaymentAttempt[]
 }
 
+export type DemoPaymentMethod = 'card' | 'bank-transfer' | 'mobile-money' | 'ussd'
+
 export interface PaymentAttempt {
   reference: string
   status: 'succeeded' | 'failed'
+  method?: DemoPaymentMethod
   createdAt: string
 }
 
@@ -87,6 +90,7 @@ export interface DemoBooking {
   draftId: string
   listingId: string
   paymentReference: string
+  paymentMethod?: DemoPaymentMethod
   customerName: string
   customerEmail: string
   searchDetails: SearchValues
@@ -95,10 +99,8 @@ export interface DemoBooking {
   createdAt: string
   paymentStatus: 'succeeded'
   escrowStatus: 'held-in-demo-escrow'
-  fulfillmentStatus: 'awaiting-supplier'
-  cancellationRefundRequest?: {
-    reference: string
-    requestedAt: string
-    status: 'requested'
-  }
+  status: 'active' | 'cancelled' | 'refunded'
+  refundStatus: 'not-applicable' | 'pending' | 'refunded'
+  cancelledAt?: string
+  refundedAt?: string
 }

@@ -5,13 +5,22 @@ import type { CategorySlug, DiscoveryPreferences } from '../../types/marketplace
 import { categories } from './categories.ts'
 import { ListingCard } from './ListingCard.tsx'
 
+const emptyPreferences: DiscoveryPreferences = { interests: [], location: '', maxPrice: null }
+
 export function ForYouSection() {
   const [preferences, setPreferences] = useState(getDiscoveryPreferences)
   const [draft, setDraft] = useState(preferences)
   const [error, setError] = useState('')
   const [savedMessage, setSavedMessage] = useState('')
+  const [, setSignalRevision] = useState(0)
   const recommendations = getForYouListings(preferences)
   const recommendationIds = recommendations.map((listing) => listing.id).join(',')
+
+  useEffect(() => {
+    const refreshRecommendations = () => setSignalRevision((current) => current + 1)
+    window.addEventListener('marketplace-demo-signal-updated', refreshRecommendations)
+    return () => window.removeEventListener('marketplace-demo-signal-updated', refreshRecommendations)
+  }, [])
 
   useEffect(() => {
     if (recommendationIds) {
@@ -38,9 +47,24 @@ export function ForYouSection() {
     try {
       saveDiscoveryPreferences(draft)
       setPreferences(draft)
+      window.dispatchEvent(new Event('marketplace-discovery-preferences-updated'))
       setSavedMessage('Your local demo preferences are saved.')
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'Preferences could not be saved.')
+    }
+  }
+
+  function handleClearPreferences() {
+    setError('')
+    setSavedMessage('')
+    try {
+      saveDiscoveryPreferences(emptyPreferences)
+      setPreferences(emptyPreferences)
+      setDraft(emptyPreferences)
+      window.dispatchEvent(new Event('marketplace-discovery-preferences-updated'))
+      setSavedMessage('Your local demo preferences were cleared.')
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : 'Preferences could not be cleared.')
     }
   }
 
@@ -100,6 +124,7 @@ export function ForYouSection() {
             {error && <p className="form-error" role="alert">{error}</p>}
             {savedMessage && <p className="success-note" role="status">{savedMessage}</p>}
             <button className="button button-primary button-full" type="submit">Save my preferences</button>
+            <button className="clear-preferences-button" onClick={handleClearPreferences} type="button">Clear my preferences</button>
             <p className="preference-privacy-note">Stored only in this browser. You can change or clear these preferences at any time.</p>
           </form>
 
@@ -114,9 +139,9 @@ export function ForYouSection() {
             {recommendations.length > 0 ? (
               <>
                 <div className="recommendation-mode">
-                  <span>{preferences.interests.length || preferences.location || preferences.maxPrice !== null
+                  <span>{preferences.interests.length > 0 || preferences.location || preferences.maxPrice !== null
                     ? 'Matched to your preferences'
-                    : 'Popular starting points'}</span>
+                    : 'Curated starting points'}</span>
                   <span>{recommendations.length} demo picks</span>
                 </div>
                 <div className="listing-grid recommendation-grid">

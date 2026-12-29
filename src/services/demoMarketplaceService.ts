@@ -1,7 +1,8 @@
-import type { CategorySlug, Listing, SearchValues } from '../types/marketplace.ts'
+import type { CategorySlug, DemoBooking, Listing, SearchValues } from '../types/marketplace.ts'
 
 const demoDateStart = '2026-01-01'
 const demoDateEnd = '2029-12-31'
+const queryStopWords = new Set(['a', 'an', 'and', 'for', 'in', 'near', 'of', 'the', 'to', 'with'])
 
 function formatLocalDate(date: Date): string {
   const year = date.getFullYear()
@@ -128,20 +129,19 @@ const demoListings: Listing[] = [
   {
     id: 'nightlife-blue-hour',
     category: 'nightlife',
-    title: 'Blue Hour Sessions',
-    provider: 'Blue Hour Collective',
+    title: 'Blue Hour Cocktail Bar',
+    provider: 'Blue Hour Hospitality',
     location: 'Victoria Island, Lagos',
-    description: 'An intimate live-music night with a rotating line-up of independent artists.',
+    description: 'A lively cocktail bar with late-night DJs, a relaxed dance floor, and table reservations.',
     price: 22,
     currency: 'USD',
-    priceUnit: 'per ticket',
-    searchTerms: ['lagos', 'victoria island', 'nightlife', 'live music', 'music'],
-    highlights: ['Live music', 'Doors from 8 pm', 'Demo ticket'],
+    priceUnit: 'average per guest',
+    searchTerms: ['lagos', 'victoria island', 'nightlife', 'bar', 'club', 'cocktails', 'dj', 'reservation'],
+    highlights: ['Cocktail bar', 'Late-night DJs', 'Demo reservation'],
     availability: 'available',
     availableFrom: demoDateStart,
     availableTo: demoDateEnd,
     capacity: 6,
-    eventDate: demoSaturday,
   },
   {
     id: 'nightlife-highline-lounge',
@@ -149,17 +149,16 @@ const demoListings: Listing[] = [
     title: 'Highline Rooftop Lounge',
     provider: 'Highline House',
     location: 'Westlands, Nairobi',
-    description: 'A relaxed rooftop setting with city views, small plates, and a late-night playlist.',
+    description: 'A rooftop bar with city views, small plates, and a relaxed lounge atmosphere.',
     price: 18,
     currency: 'USD',
     priceUnit: 'from per guest',
-    searchTerms: ['nairobi', 'westlands', 'nightlife', 'rooftop', 'lounge'],
-    highlights: ['Rooftop views', 'Smart casual', 'Demo reservation'],
+    searchTerms: ['nairobi', 'westlands', 'nightlife', 'bar', 'rooftop bar', 'lounge', 'club'],
+    highlights: ['Rooftop bar', 'Smart casual', 'Demo reservation'],
     availability: 'available',
     availableFrom: demoDateStart,
     availableTo: demoDateEnd,
     capacity: 8,
-    eventDate: demoSunday,
   },
   {
     id: 'event-open-air-sounds',
@@ -293,6 +292,8 @@ export function calculateDemoTotal(listing: Listing, values: SearchValues): numb
     quantity = (Number(values.rooms) || 1) * nightsBetween(values.checkIn, values.checkOut)
   } else if (listing.category === 'restaurants') {
     quantity = Number(values.partySize) || 1
+  } else if (listing.category === 'nightlife') {
+    quantity = Number(values.partySize) || 1
   } else if (listing.category === 'packages') {
     quantity = Number(values.travellers) || 1
   } else if (listing.category === 'vacation-rentals') {
@@ -326,10 +327,11 @@ export function searchDemoListings(category: CategorySlug | undefined, values: S
       }
 
       if (name === 'query') {
-        if (!searchableText.includes(value)) {
+        const queryTerms = (value.match(/[a-z0-9]+/g) ?? []).filter((term) => !queryStopWords.has(term))
+        if (queryTerms.length === 0 || !queryTerms.every((term) => searchableText.includes(term))) {
           return false
         }
-      } else if (['location', 'origin', 'destination', 'experienceType', 'eventType', 'packageType', 'propertyType'].includes(name)) {
+      } else if (['location', 'origin', 'destination', 'experienceType', 'venueType', 'eventType', 'packageType', 'propertyType'].includes(name)) {
         if (!searchableText.includes(value)) {
           return false
         }
@@ -359,4 +361,31 @@ export function searchDemoListings(category: CategorySlug | undefined, values: S
 export function getUpcomingWeekendRange(today = new Date()): { start: string; end: string } {
   const [start, end] = getUpcomingWeekendDates(today)
   return { start, end }
+}
+
+export function getDemoBookingEndDate(booking: Pick<DemoBooking, 'listingId' | 'searchDetails'>): string | undefined {
+  const listing = getDemoListing(booking.listingId)
+  if (!listing) {
+    return undefined
+  }
+
+  const details = booking.searchDetails
+  switch (listing.category) {
+    case 'flights':
+    case 'packages':
+      return details.returnDate || details.departureDate
+    case 'hotels':
+    case 'vacation-rentals':
+      return details.checkOut || details.checkIn
+    case 'nightlife':
+    case 'restaurants':
+      return details.date
+    case 'events':
+      return details.eventDate
+  }
+}
+
+export function isDemoBookingPast(booking: Pick<DemoBooking, 'listingId' | 'searchDetails'>, today = new Date()): boolean {
+  const endDate = getDemoBookingEndDate(booking)
+  return endDate !== undefined && endDate < formatLocalDate(today)
 }

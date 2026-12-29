@@ -7,10 +7,10 @@ export type AppRoute =
   | { type: 'search'; category: CategorySlug | 'all'; values: SearchValues }
   | { type: 'saved' }
   | { type: 'bookings' }
-  | { type: 'insights' }
   | { type: 'listing'; listingId: string; returnTo: string }
   | { type: 'booking'; listingId: string; returnTo: string; draftId?: string }
   | { type: 'checkout'; draftId: string; returnTo: string }
+  | { type: 'gateway'; draftId: string; returnTo: string }
   | { type: 'confirmation'; bookingId: string }
   | { type: 'not-found' }
 
@@ -71,6 +71,10 @@ export function readRoute(): AppRoute {
     return { type: 'checkout', draftId: segments[1], returnTo: params.get('from') ?? '/' }
   }
 
+  if (segments[0] === 'gateway' && segments.length === 2) {
+    return { type: 'gateway', draftId: segments[1], returnTo: params.get('from') ?? '/' }
+  }
+
   if (segments[0] === 'confirmation' && segments.length === 2) {
     return { type: 'confirmation', bookingId: segments[1] }
   }
@@ -81,10 +85,6 @@ export function readRoute(): AppRoute {
 
   if (segments.length === 1 && segments[0] === 'bookings') {
     return { type: 'bookings' }
-  }
-
-  if (segments.length === 1 && segments[0] === 'insights') {
-    return { type: 'insights' }
   }
 
   return { type: 'not-found' }
@@ -116,6 +116,11 @@ export function bookingPath(listingId: string, returnTo: string): string {
 export function checkoutPath(draftId: string, returnTo: string): string {
   const params = new URLSearchParams({ from: returnTo })
   return `#/checkout/${draftId}?${params.toString()}`
+}
+
+export function paymentGatewayPath(draftId: string, returnTo: string): string {
+  const params = new URLSearchParams({ from: returnTo })
+  return `#/gateway/${draftId}?${params.toString()}`
 }
 
 export function searchPath(category: CategorySlug | 'all', values: SearchValues): string {

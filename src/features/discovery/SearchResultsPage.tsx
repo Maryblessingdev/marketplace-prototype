@@ -37,10 +37,11 @@ export function SearchResultsPage({ categorySlug, values }: SearchResultsPagePro
 
   const selectedSearch = Object.entries(values).filter(([, value]) => value)
   const returnTo = window.location.hash.slice(1)
+  const editSearchPath = categorySlug === 'all' ? '#/' : categoryPath(categorySlug, values)
 
   return (
     <section className="section results-page">
-      <a className="back-link dark-back-link" href={category ? categoryPath(categorySlug as CategorySlug, values) : '#/'}>← Edit your search</a>
+      <a className="back-link dark-back-link" href={editSearchPath}>← Edit your search</a>
       <div className="results-heading">
         <div>
           <p className="eyebrow">DEMO SEARCH RESULTS · {category?.name.toUpperCase() ?? 'ALL CATEGORIES'}</p>
@@ -99,7 +100,7 @@ export function SearchResultsPage({ categorySlug, values }: SearchResultsPagePro
           <p className="eyebrow">NO MATCHES THIS TIME</p>
           <h2>Try a different search</h2>
           <p>Adjust your search details or price filter. The demo only includes a small set of sample listings.</p>
-          <a className="button button-dark" href={category ? categoryPath(categorySlug as CategorySlug) : '#/'}>Change search</a>
+          <a className="button button-dark" href={categorySlug === 'all' ? '#/' : categoryPath(categorySlug)}>Change search</a>
         </div>
       )}
     </section>

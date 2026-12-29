@@ -26,7 +26,7 @@ export function UniversalSearchForm() {
         <span className="universal-search-icon" aria-hidden="true">⌕</span>
         <input
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Try “live music in Lagos”"
+          placeholder="Try “cocktail bar in Lagos”"
           value={query}
         />
       </label>

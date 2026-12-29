@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { getUpcomingWeekendRange } from '../../services/demoMarketplaceService.ts'
-import { getDiscoveryPreferences, getWeekendListings } from '../../services/discoveryService.ts'
+import { getDiscoveryPreferences, getWeekendListings, saveDiscoveryPreferences } from '../../services/discoveryService.ts'
 import { trackEvent } from '../../services/analytics.ts'
 import { ListingCard } from './ListingCard.tsx'
 
@@ -12,14 +12,38 @@ export function WeekendSection() {
   const defaultLocation = getDiscoveryPreferences().location
   const [draftLocation, setDraftLocation] = useState(defaultLocation)
   const [location, setLocation] = useState(defaultLocation)
+  const [locationError, setLocationError] = useState('')
   const range = getUpcomingWeekendRange()
   const listings = useMemo(() => getWeekendListings(location), [location])
+
+  useEffect(() => {
+    const updateLocation = () => {
+      const nextLocation = getDiscoveryPreferences().location
+      setDraftLocation(nextLocation)
+      setLocation(nextLocation)
+    }
+    window.addEventListener('marketplace-discovery-preferences-updated', updateLocation)
+    return () => window.removeEventListener('marketplace-discovery-preferences-updated', updateLocation)
+  }, [])
+
+  useEffect(() => {
+    trackEvent('weekend_section_viewed', {
+      location: location || 'all locations',
+      listingCount: String(listings.length),
+    })
+  }, [location, listings.length])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextLocation = draftLocation.trim()
-    setLocation(nextLocation)
-    trackEvent('weekend_section_viewed', { location: nextLocation || 'all locations' })
+    setLocationError('')
+    try {
+      saveDiscoveryPreferences({ ...getDiscoveryPreferences(), location: nextLocation })
+      setLocation(nextLocation)
+      window.dispatchEvent(new Event('marketplace-discovery-preferences-updated'))
+    } catch (caughtError) {
+      setLocationError(caughtError instanceof Error ? caughtError.message : 'The location could not be saved.')
+    }
   }
 
   return (
@@ -44,8 +68,9 @@ export function WeekendSection() {
             <button className="button button-dark" type="submit">Update</button>
           </form>
         </div>
+        {locationError && <p className="form-error weekend-location-error" role="alert">{locationError}</p>}
         <p className="weekend-context">
-          {location ? `Showing demo events and nightlife near “${location}”.` : 'Showing platform-wide demo listings because no location has been selected.'}
+          {location ? `Showing weekend events and bar or club reservations near “${location}”.` : 'Showing platform-wide demo listings because no location has been selected.'}
         </p>
         {listings.length > 0 ? (
           <div className="listing-grid weekend-grid">
@@ -56,7 +81,7 @@ export function WeekendSection() {
         ) : (
           <div className="discovery-empty weekend-empty">
             <strong>No demo listings match this weekend and area.</strong>
-            <span>Try another location or browse all demo events and nightlife.</span>
+            <span>Try another location or browse all demo events and bar or club reservations.</span>
             <button
               className="text-button weekend-reset"
               onClick={() => { setDraftLocation(''); setLocation('') }}

@@ -14,15 +14,33 @@ export type AnalyticsEventName =
   | 'wishlist_removed'
   | 'preferences_updated'
   | 'booking_dashboard_opened'
-  | 'cancellation_refund_requested'
-
-interface AnalyticsEvent {
-  name: AnalyticsEventName
-  occurredAt: string
-  properties: Record<string, string>
-}
+  | 'booking_cancelled'
+  | 'refund_completed'
 
 const storageKey = 'marketplace-demo-analytics'
+const analyticsEventNames: AnalyticsEventName[] = [
+  'category_opened',
+  'search_submitted',
+  'listing_opened',
+  'booking_started',
+  'payment_succeeded',
+  'payment_failed',
+  'booking_confirmed',
+  'recommendation_impression',
+  'recommendation_clicked',
+  'weekend_section_viewed',
+  'weekend_listing_clicked',
+  'wishlist_added',
+  'wishlist_removed',
+  'preferences_updated',
+  'booking_dashboard_opened',
+  'booking_cancelled',
+  'refund_completed',
+]
+
+function isAnalyticsEventName(value: unknown): value is AnalyticsEventName {
+  return typeof value === 'string' && analyticsEventNames.some((name) => name === value)
+}
 
 export interface AnalyticsEvent {
   name: AnalyticsEventName
@@ -59,13 +77,23 @@ export function getTrackedEvents(): AnalyticsEvent[] {
       throw new Error('Stored demo analytics are not a list.')
     }
 
-    return parsed.filter((event): event is AnalyticsEvent =>
-      typeof event === 'object'
-      && event !== null
-      && 'name' in event
-      && 'occurredAt' in event
-      && 'properties' in event,
-    )
+    return parsed.filter((event): event is AnalyticsEvent => {
+      if (typeof event !== 'object' || event === null || !('name' in event)) {
+        return false
+      }
+      if (
+        !isAnalyticsEventName(event.name)
+        || !('occurredAt' in event)
+        || typeof event.occurredAt !== 'string'
+        || !('properties' in event)
+        || typeof event.properties !== 'object'
+        || event.properties === null
+        || Array.isArray(event.properties)
+      ) {
+        return false
+      }
+      return Object.values(event.properties).every((value) => typeof value === 'string')
+    })
   } catch (error) {
     console.error('Demo analytics events could not be read.', error)
     return []

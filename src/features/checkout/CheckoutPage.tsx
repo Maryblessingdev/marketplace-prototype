@@ -1,9 +1,7 @@
-import { useState, type FormEvent } from 'react'
-import { navigateTo } from '../../app/routing.ts'
+import { navigateTo, paymentGatewayPath } from '../../app/routing.ts'
 import { calculateDemoTotal, getDemoListing } from '../../services/demoMarketplaceService.ts'
 import { formatPrice, formatSearchLabel } from '../../services/formatters.ts'
-import { getDemoBookingDraft, processDemoPayment } from '../../services/demoTransactionService.ts'
-import type { DemoPaymentResult } from '../../services/demoTransactionService.ts'
+import { getDemoBookingDraft } from '../../services/demoTransactionService.ts'
 import { getCategory } from '../discovery/categories.ts'
 
 interface CheckoutPageProps {
@@ -15,10 +13,6 @@ export function CheckoutPage({ draftId, returnTo }: CheckoutPageProps) {
   const draft = getDemoBookingDraft(draftId)
   const listing = draft ? getDemoListing(draft.listingId) : undefined
   const category = listing ? getCategory(listing.category) : undefined
-  const [outcome, setOutcome] = useState<'succeeded' | 'failed'>('succeeded')
-  const [paymentResult, setPaymentResult] = useState<DemoPaymentResult | null>(null)
-  const [error, setError] = useState('')
-  const [isProcessing, setIsProcessing] = useState(false)
 
   if (!draft || !listing) {
     return (
@@ -29,25 +23,6 @@ export function CheckoutPage({ draftId, returnTo }: CheckoutPageProps) {
         <a className="button button-dark" href="#/">Return to explore</a>
       </section>
     )
-  }
-
-  function handlePayment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError('')
-    setIsProcessing(true)
-    try {
-      const result = processDemoPayment(draftId, outcome)
-      setPaymentResult(result)
-      if (result.status === 'succeeded') {
-        navigateTo(`/confirmation/${result.booking.id}`)
-        return
-      }
-      setOutcome('succeeded')
-    } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : 'The demo payment could not be recorded.')
-    } finally {
-      setIsProcessing(false)
-    }
   }
 
   return (
@@ -65,54 +40,31 @@ export function CheckoutPage({ draftId, returnTo }: CheckoutPageProps) {
       <div className="form-page-heading">
         <p className="eyebrow">DEMO CHECKOUT · STEP 02</p>
         <h1>Review before you pay</h1>
-        <p>This simulates a payment response. No card details are requested and no money moves.</p>
+        <p>Check your booking, then continue to the hosted payment simulation to choose a method.</p>
       </div>
       <div className="form-page-layout">
-        <form className="booking-form panel" onSubmit={handlePayment}>
+        <section className="booking-form panel checkout-payment-card">
           <div className="panel-heading">
             <span className="step-number">02</span>
-            <div><h2>Demo payment gateway</h2><p>Choose a test outcome to exercise the checkout flow.</p></div>
+            <div><h2>Payment</h2><p>Choose your payment method on the next step.</p></div>
           </div>
           <div className="demo-gateway">
-            <div className="gateway-mark" aria-hidden="true">D</div>
-            <div><strong>Marketplace demo gateway</strong><span>Test mode · No payment provider connected</span></div>
-            <span className="demo-pill">SIMULATED</span>
+            <div className="gateway-mark" aria-hidden="true">M</div>
+            <div><strong>Marketplace Pay</strong><span>Hosted checkout simulation</span></div>
+            <span className="demo-pill">DEMO</span>
           </div>
-          <fieldset className="outcome-fieldset">
-            <legend>Simulated gateway response</legend>
-            <label className={`outcome-option ${outcome === 'succeeded' ? 'outcome-selected' : ''}`}>
-              <input
-                checked={outcome === 'succeeded'}
-                name="paymentOutcome"
-                onChange={() => setOutcome('succeeded')}
-                type="radio"
-                value="succeeded"
-              />
-              <span><strong>Successful payment</strong><small>Creates a demo payment reference and platform booking ID.</small></span>
-            </label>
-            <label className={`outcome-option ${outcome === 'failed' ? 'outcome-selected' : ''}`}>
-              <input
-                checked={outcome === 'failed'}
-                name="paymentOutcome"
-                onChange={() => setOutcome('failed')}
-                type="radio"
-                value="failed"
-              />
-              <span><strong>Failed payment</strong><small>Records a failed attempt and creates no booking ID.</small></span>
-            </label>
-          </fieldset>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          {paymentResult?.status === 'failed' && (
-            <div className="payment-failure" role="alert">
-              <strong>Demo payment declined.</strong>
-              <span>Reference: {paymentResult.paymentReference}. No booking ID was created. You can try the success scenario or leave checkout.</span>
-            </div>
-          )}
-          <button className="button button-primary button-full" disabled={isProcessing} type="submit">
-            {isProcessing ? 'Processing demo response…' : outcome === 'failed' ? 'Simulate failed payment' : 'Simulate successful payment'}
+          <div className="checkout-security-note">
+            <span aria-hidden="true">◇</span>
+            <p>No payment details are collected. This local demo will not charge you or move funds.</p>
+          </div>
+          <button
+            className="button button-primary button-full"
+            onClick={() => navigateTo(paymentGatewayPath(draftId, returnTo))}
+            type="button"
+          >
+            Continue to secure payment <span aria-hidden="true">→</span>
           </button>
-          <p className="privacy-note">This is a local portfolio simulation—not a payment, escrow hold, refund, or supplier confirmation.</p>
-        </form>
+        </section>
 
         <aside className="booking-summary panel">
           <p className="eyebrow">BOOKING SUMMARY</p>

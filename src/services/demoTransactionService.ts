@@ -1,10 +1,23 @@
-import { calculateDemoTotal, getDemoListing } from './demoMarketplaceService.ts'
+import { calculateDemoTotal, getDemoListing, isDemoBookingPast } from './demoMarketplaceService.ts'
 import { trackEvent } from './analytics.ts'
-import type { BookingDetails, BookingDraft, DemoBooking, PaymentAttempt } from '../types/marketplace.ts'
+import type { BookingDetails, BookingDraft, DemoBooking, DemoPaymentMethod, PaymentAttempt } from '../types/marketplace.ts'
 
 interface DemoTransactionState {
   drafts: BookingDraft[]
   bookings: DemoBooking[]
+}
+
+interface StoredDemoBooking extends Omit<DemoBooking, 'searchDetails' | 'status' | 'refundStatus' | 'cancelledAt'> {
+  searchDetails?: DemoBooking['searchDetails']
+  status?: DemoBooking['status']
+  refundStatus?: DemoBooking['refundStatus']
+  cancelledAt?: string
+  cancellationRefundRequest?: { requestedAt: string }
+}
+
+interface StoredDemoTransactionState {
+  drafts: BookingDraft[]
+  bookings: StoredDemoBooking[]
 }
 
 export type DemoPaymentResult =
@@ -15,16 +28,39 @@ const storageKey = 'marketplace-demo-transactions'
 
 function readState(): DemoTransactionState {
   const stored = localStorage.getItem(storageKey)
-  return stored
-    ? (JSON.parse(stored) as DemoTransactionState)
-    : { drafts: [], bookings: [] }
+  if (!stored) {
+    return { drafts: [], bookings: [] }
+  }
+
+  try {
+    const parsed = JSON.parse(stored) as StoredDemoTransactionState
+    return {
+      drafts: parsed.drafts,
+      bookings: parsed.bookings.map((booking) => {
+        const { cancellationRefundRequest, ...currentBooking } = booking
+        const status = booking.status ?? (cancellationRefundRequest ? 'cancelled' : 'active')
+        return {
+          ...currentBooking,
+          searchDetails: booking.searchDetails ?? {},
+          status,
+          refundStatus: booking.refundStatus ?? (
+            status === 'cancelled' ? 'pending' : status === 'refunded' ? 'refunded' : 'not-applicable'
+          ),
+          cancelledAt: booking.cancelledAt ?? cancellationRefundRequest?.requestedAt,
+        }
+      }),
+    }
+  } catch (error) {
+    console.error('Demo transaction records could not be read.', error)
+    throw new Error('Your local demo booking records could not be loaded.', { cause: error })
+  }
 }
 
 function writeState(state: DemoTransactionState): void {
   localStorage.setItem(storageKey, JSON.stringify(state))
 }
 
-function createReference(prefix: 'DRAFT' | 'PAY' | 'BOOK' | 'REQ'): string {
+function createReference(prefix: 'DRAFT' | 'PAY' | 'BOOK'): string {
   return `${prefix}-${crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`
 }
 
@@ -45,7 +81,12 @@ export function createDemoBookingDraft(
     id: createReference('DRAFT'),
     listingId,
     details,
-    searchDetails,
+    searchDetails: {
+      ...searchDetails,
+      ...(listing.category === 'events' && !searchDetails.eventDate && listing.eventDate
+        ? { eventDate: listing.eventDate }
+        : {}),
+    },
     createdAt: new Date().toISOString(),
     paymentAttempts: [],
   }
@@ -86,32 +127,60 @@ export function getDemoBookings(): DemoBooking[] {
   )
 }
 
-export function requestDemoCancellationRefund(bookingId: string): DemoBooking {
+export function cancelDemoBooking(bookingId: string): DemoBooking {
   const state = readState()
   const booking = state.bookings.find((entry) => entry.id === bookingId)
   if (!booking) {
     throw new Error('This demo booking could not be found.')
   }
-  if (booking.fulfillmentStatus !== 'awaiting-supplier') {
-    throw new Error('A request can only be recorded for an unfulfilled demo booking.')
+  if (booking.status !== 'active') {
+    throw new Error('Only active demo bookings can be cancelled.')
   }
-  if (booking.cancellationRefundRequest) {
-    return booking
+  if (isDemoBookingPast(booking)) {
+    throw new Error('A past demo booking can no longer be cancelled.')
   }
 
-  booking.cancellationRefundRequest = {
-    reference: createReference('REQ'),
-    requestedAt: new Date().toISOString(),
-    status: 'requested',
-  }
+  booking.status = 'cancelled'
+  booking.refundStatus = 'pending'
+  booking.cancelledAt = new Date().toISOString()
   writeState(state)
-  trackEvent('cancellation_refund_requested', { bookingId })
+  const listing = getDemoListing(booking.listingId)
+  trackEvent('booking_cancelled', {
+    bookingId,
+    category: listing?.category ?? 'unknown',
+  })
+  return booking
+}
+
+export function recordDemoRefundCompletion(bookingId: string): DemoBooking {
+  const state = readState()
+  const booking = state.bookings.find((entry) => entry.id === bookingId)
+  if (!booking) {
+    throw new Error('This demo booking could not be found.')
+  }
+  if (booking.status === 'refunded') {
+    return booking
+  }
+  if (booking.status !== 'cancelled' || booking.refundStatus !== 'pending') {
+    throw new Error('A refund can only be recorded after a demo booking is cancelled.')
+  }
+
+  booking.status = 'refunded'
+  booking.refundStatus = 'refunded'
+  booking.refundedAt = new Date().toISOString()
+  writeState(state)
+  const listing = getDemoListing(booking.listingId)
+  trackEvent('refund_completed', {
+    bookingId,
+    category: listing?.category ?? 'unknown',
+  })
   return booking
 }
 
 export function processDemoPayment(
   draftId: string,
   outcome: 'succeeded' | 'failed',
+  method: DemoPaymentMethod,
 ): DemoPaymentResult {
   const state = readState()
   const draft = state.drafts.find((entry) => entry.id === draftId)
@@ -132,6 +201,7 @@ export function processDemoPayment(
   const attempt: PaymentAttempt = {
     reference: createReference('PAY'),
     status: outcome,
+    method,
     createdAt: new Date().toISOString(),
   }
   draft.paymentAttempts.push(attempt)
@@ -147,6 +217,7 @@ export function processDemoPayment(
     draftId,
     listingId: listing.id,
     paymentReference: attempt.reference,
+    paymentMethod: method,
     customerName: draft.details.fullName,
     customerEmail: draft.details.email,
     searchDetails: draft.searchDetails,
@@ -155,11 +226,11 @@ export function processDemoPayment(
     createdAt: new Date().toISOString(),
     paymentStatus: 'succeeded',
     escrowStatus: 'held-in-demo-escrow',
-    fulfillmentStatus: 'awaiting-supplier',
+    status: 'active',
+    refundStatus: 'not-applicable',
   }
   state.bookings.push(booking)
   writeState(state)
   trackEvent('payment_succeeded', { category: listing.category, listingId: listing.id })
-  trackEvent('booking_confirmed', { category: listing.category, listingId: listing.id })
   return { status: 'succeeded', booking, reused: false }
 }

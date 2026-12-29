@@ -1,6 +1,6 @@
 import { getDemoBooking, getDemoBookingDraft } from '../../services/demoTransactionService.ts'
 import { getDemoListing } from '../../services/demoMarketplaceService.ts'
-import { formatPrice, formatSearchLabel } from '../../services/formatters.ts'
+import { formatPaymentMethod, formatPrice, formatSearchLabel } from '../../services/formatters.ts'
 import { navigateTo } from '../../app/routing.ts'
 import { getCategory } from '../discovery/categories.ts'
 
@@ -13,6 +13,8 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
   const listing = booking ? getDemoListing(booking.listingId) : undefined
   const draft = booking ? getDemoBookingDraft(booking.draftId) : undefined
   const category = listing ? getCategory(listing.category) : undefined
+  const isCancelled = booking?.status === 'cancelled'
+  const isRefunded = booking?.status === 'refunded'
 
   if (!booking || !listing || !draft) {
     return (
@@ -28,9 +30,13 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
     <section className="section confirmation-page">
       <div className="confirmation-check" aria-hidden="true">✓</div>
       <p className="eyebrow">DEMO PURCHASE CONFIRMATION</p>
-      <h1>Payment recorded.<br /><em>Your plan is in motion.</em></h1>
+      <h1>
+        {isRefunded ? <>Refund recorded.<br /><em>Your booking is closed.</em></>
+          : isCancelled ? <>Booking cancelled.<br /><em>Refund is pending.</em></>
+            : <>Payment recorded.<br /><em>Your plan is in motion.</em></>}
+      </h1>
       <p className="confirmation-intro">
-        This is a successful payment simulation. No money was collected or held, and the supplier is not connected.
+        Booking details and payment references for this demo. No real payment was processed.
       </p>
 
       <div className="confirmation-card">
@@ -41,6 +47,7 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
         <div className="confirmation-references">
           <div><span>Platform booking ID</span><strong>{booking.id}</strong></div>
           <div><span>Payment reference</span><strong>{booking.paymentReference}</strong></div>
+          {booking.paymentMethod && <div><span>Payment method</span><strong>{formatPaymentMethod(booking.paymentMethod)}</strong></div>}
           <div><span>Lead contact</span><strong>{draft.details.fullName}</strong></div>
           <div><span>Confirmation email</span><strong>{booking.customerEmail}</strong></div>
           <div><span>Demo total</span><strong>{formatPrice(booking.amount, booking.currency)}</strong></div>
@@ -55,16 +62,16 @@ export function BookingConfirmationPage({ bookingId }: BookingConfirmationPagePr
             </div>
           </div>
         )}
-        <div className="fulfillment-status">
-          <span className="status-dot" aria-hidden="true" />
+        <div className={`booking-state-panel ${isCancelled || isRefunded ? 'booking-state-complete' : ''}`}>
+          <span className={`booking-state-dot ${isCancelled || isRefunded ? 'booking-state-dot-complete' : ''}`} aria-hidden="true" />
           <div>
-            <strong>Supplier fulfillment is pending</strong>
-            <p>In the real service, the platform booking ID would be sent to the supplier dashboard for confirmation and fulfillment, such as ticketing or room assignment. That integration is not connected here.</p>
+            <strong>{isRefunded ? 'Refunded' : isCancelled ? 'Cancelled · refund pending' : 'Active booking'}</strong>
+            <p>{isRefunded
+              ? 'Refund completion has been recorded for this demo booking.'
+              : isCancelled
+                ? 'The booking was cancelled immediately. The refund remains pending until refund completion is recorded.'
+                : 'Your booking is active and saved in your bookings.'}</p>
           </div>
-        </div>
-        <div className="escrow-status">
-          <span aria-hidden="true">◇</span>
-          <p><strong>Demo escrow status: held.</strong> This state is simulated; no money moved. You can record a cancellation and refund request for this unfulfilled demo booking in the booking dashboard.</p>
         </div>
       </div>
 
